@@ -1,0 +1,38 @@
+ARG RUBY_VERSION=4.0.3
+
+FROM ruby:${RUBY_VERSION}
+
+ENV RAILS_ENV=development \
+    BUNDLE_PATH=/usr/local/bundle \
+    BUNDLE_JOBS=4 \
+    BUNDLE_RETRY=3
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        git \
+        build-essential \
+        pkg-config \
+        default-libmysqlclient-dev \
+        libvips \
+        libvips-dev \
+        nodejs \
+        npm \
+        rustc && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN npm install --global yarn
+
+WORKDIR /app
+
+COPY Gemfile Gemfile.lock package.json yarn.lock ./
+
+RUN gem install bundler -v "$(awk '/BUNDLED WITH/{getline; print $1}' Gemfile.lock)" && \
+    bundle install
+
+RUN yarn install --frozen-lockfile
+
+COPY . .
+
+CMD ["bash"]
